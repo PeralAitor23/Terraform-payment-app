@@ -1,11 +1,9 @@
-# ALB: recibe HTTP desde Internet
+# ALB: HTTP (80) desde Internet
 resource "aws_security_group" "alb" {
-  name        = "${var.project_name}-alb-sg"
-  description = "HTTP desde Internet hacia el ALB"
-  vpc_id      = aws_vpc.main.id
+  name   = "${var.name}-alb-sg"
+  vpc_id = aws_vpc.main.id
 
   ingress {
-    description = "HTTP desde Internet"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
@@ -18,22 +16,18 @@ resource "aws_security_group" "alb" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-
-  tags = { Name = "${var.project_name}-alb-sg" }
 }
 
-# Bastion: solo SSH
+# Bastion: SSH (22) desde Internet
 resource "aws_security_group" "bastion" {
-  name        = "${var.project_name}-bastion-sg"
-  description = "SSH hacia el bastion"
-  vpc_id      = aws_vpc.main.id
+  name   = "${var.name}-bastion-sg"
+  vpc_id = aws_vpc.main.id
 
   ingress {
-    description = "SSH"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = [var.ssh_allowed_cidr]
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
@@ -42,19 +36,14 @@ resource "aws_security_group" "bastion" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-
-  tags = { Name = "${var.project_name}-bastion-sg" }
 }
 
-# App (EC2 privada de Payment): 8000 solo desde el ALB y 22 solo desde el bastion.
-# Se referencia el SG de origen en vez de un rango de IPs.
+# EC2 de Payment: 8000 solo desde el ALB y 22 solo desde el bastion
 resource "aws_security_group" "app" {
-  name        = "${var.project_name}-app-sg"
-  description = "Payment, 8000 desde el ALB y 22 desde el bastion"
-  vpc_id      = aws_vpc.main.id
+  name   = "${var.name}-app-sg"
+  vpc_id = aws_vpc.main.id
 
   ingress {
-    description     = "API Payment desde el ALB"
     from_port       = 8000
     to_port         = 8000
     protocol        = "tcp"
@@ -62,7 +51,6 @@ resource "aws_security_group" "app" {
   }
 
   ingress {
-    description     = "SSH desde el bastion"
     from_port       = 22
     to_port         = 22
     protocol        = "tcp"
@@ -75,6 +63,17 @@ resource "aws_security_group" "app" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+}
 
-  tags = { Name = "${var.project_name}-app-sg" }
+# RDS: PostgreSQL (5432) solo desde la EC2 de Payment
+resource "aws_security_group" "rds" {
+  name   = "${var.name}-rds-sg"
+  vpc_id = aws_vpc.main.id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app.id]
+  }
 }
