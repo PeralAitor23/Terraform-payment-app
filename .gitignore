@@ -1,0 +1,13 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+**/mi_plan
+
+# Claves
+*.pem
+
+# Python
+__pycache__/
+*.pyc

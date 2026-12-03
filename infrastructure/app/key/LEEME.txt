@@ -1,0 +1,2 @@
+Guarda aquí la clave del Learner Lab con el nombre vockey.pem
+(AWS Details -> Download PEM). No la subas a Git ni la metas en el zip de la entrega.
